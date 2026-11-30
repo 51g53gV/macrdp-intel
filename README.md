@@ -14,6 +14,87 @@ A native RDP server for macOS, written in Rust on top of [IronRDP]. Connect from
 
 This is the macOS equivalent of `xrdp`. Not a client, not a VNC bridge.
 
+## Intel Mac（這個分支）
+
+上游的 [Homebrew cask](https://github.com/clintcan/homebrew-tap) 和 GitHub Release 只提供 Apple Silicon（`aarch64-apple-darwin`）。原始碼本身沒有鎖死架構，可以在 Intel Mac（`x86_64-apple-darwin`）上編譯。這個分支只改了一處，讓「只安裝 Command Line Tools、沒有完整 Xcode」的機器在啟動時找得到 Swift runtime。
+
+已經編好的兩個 x86_64 App 在 [`release/`](release/)：
+
+| App | 作用 |
+|---|---|
+| `release/macrdp.app` | RDP 伺服器 |
+| `release/macrdpController.app` | 選單列程式，沒有 Dock 圖示 |
+
+複製到 `/Applications` 後即可使用。這兩個是 ad-hoc 簽章。USB 裝置轉發需要付費的 Apple Developer ID entitlement，這個簽章做不到。預先編好的 `macrdp.app` 也沒有包進智慧卡 IFD handler。
+
+### 改了什麼
+
+只改了 [`build.rs`](build.rs)。
+
+`screencapturekit` 會讓最終執行檔依賴 `@rpath/libswift_Concurrency.dylib`。上游把 rpath 指到 Xcode toolchain：
+
+```text
+$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.5/macosx
+$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx
+```
+
+只裝 Command Line Tools 時，`xcode-select -p` 是 `/Library/Developer/CommandLineTools`，上面兩個目錄不存在。對應的動態庫在：
+
+```text
+/Library/Developer/CommandLineTools/usr/lib/swift-5.5/macosx/libswift_Concurrency.dylib
+```
+
+這個檔案是 universal binary，裡面有 `x86_64`。`build.rs` 在該檔案存在時多加一條 rpath。沒有這條路徑時，程式能編過，但一執行就會出現：
+
+```text
+dyld: Library not loaded: @rpath/libswift_Concurrency.dylib
+```
+
+有完整 Xcode 時，原本的 toolchain 路徑仍然會加上，這段不會取代它。
+
+### 在 Intel Mac 上編譯
+
+需要：
+
+- macOS，以及 Command Line Tools（`xcode-select --install`）。它提供 clang、git、`swiftc`。
+- Rust stable，目標是 `x86_64-apple-darwin`。用 [rustup](https://rustup.rs) 安裝。
+- CMake，而且 `cmake` 在 `PATH` 裡。`aws-lc` 編譯時會呼叫它。
+
+```bash
+xcode-select --install
+
+curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+source "$HOME/.cargo/env"
+rustc --version    # 應為 stable，host 是 x86_64-apple-darwin
+
+# 沒有 cmake 時，用 Kitware 的 macOS universal 壓縮檔，不要只複製 cmake 執行檔。
+# 它還需要旁邊的 share/cmake-* 模組目錄。
+cmake --version
+```
+
+伺服器：
+
+```bash
+git clone https://github.com/51g53gV/macrdp-intel.git
+cd macrdp-intel
+cargo build --release --locked
+codesign -s - --force --options runtime --timestamp=none target/release/macrdp
+file target/release/macrdp
+# Mach-O 64-bit executable x86_64
+./target/release/macrdp --version
+```
+
+選單列程式和 App bundle。兩個腳本的 `BUNDLE_PREFIX` 必須相同，選單程式才會控制到同一個 LaunchAgent。下面用預設的 `com.clintcan`，對應 `packaging/install-launchagent.sh`。若伺服器是用 `dist/install.sh` 裝的，label 是 `com.user.macrdp`，兩邊都改成 `BUNDLE_PREFIX=com.user`。
+
+```bash
+./gui/make-tray-app.sh
+SKIP_BUILD=1 ./packaging/make-app.sh
+```
+
+`SKIP_BUILD=1` 會沿用剛編好的 `target/release/macrdp`，並編選單列程式、麥克風 plugin、HUD。智慧卡 IFD handler 要另外編，拿掉 `SKIP_BUILD=1` 讓 `make-app.sh` 自己跑 `cargo build`。
+
+第一次執行要在「系統設定 › 隱私權與安全性」允許 **macrdp** 的螢幕錄製和輔助使用。ad-hoc 簽章每次重編後，這兩項權限通常要重新允許。
+
 ## Status
 
 v0 — daily-driver usable on a trusted LAN and over a VPN (ZeroTier, high-latency and mobile links included). Scope and limits: [Production readiness](#production-readiness).
