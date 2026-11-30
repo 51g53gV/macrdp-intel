@@ -50,6 +50,16 @@ fn main() {
             format!("{xcode_dev_dir}/Toolchains/XcodeDefault.xctoolchain/usr/lib/{slice}/macosx");
         println!("cargo:rustc-link-arg=-Wl,-rpath,{path}");
     }
+
+    // Command Line Tools (no full Xcode) keep the macOS Swift runtime here.
+    // libswift_Concurrency.dylib is not under Toolchains/XcodeDefault.xctoolchain.
+    let clt_swift = format!("{xcode_dev_dir}/usr/lib/swift-5.5/macosx");
+    if std::path::Path::new(&clt_swift)
+        .join("libswift_Concurrency.dylib")
+        .exists()
+    {
+        println!("cargo:rustc-link-arg=-Wl,-rpath,{clt_swift}");
+    }
 }
 
 /// `MACRDP_GIT_DESCRIBE` for `--version` and the startup log (see
