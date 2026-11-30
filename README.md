@@ -18,14 +18,14 @@ This is the macOS equivalent of `xrdp`. Not a client, not a VNC bridge.
 
 上游的 [Homebrew cask](https://github.com/clintcan/homebrew-tap) 和 GitHub Release 只提供 Apple Silicon（`aarch64-apple-darwin`）。原始碼本身沒有鎖死架構，可以在 Intel Mac（`x86_64-apple-darwin`）上編譯。這個分支只改了一處，讓「只安裝 Command Line Tools、沒有完整 Xcode」的機器在啟動時找得到 Swift runtime。
 
-已經編好的兩個 x86_64 App 在 [`release/`](release/)：
+已經編好的兩個 x86_64 App 在 [Releases](https://github.com/51g53gV/macrdp-intel/releases) 和 [`release/`](release/) 裡，下載 zip 後解壓，把 `.app` 複製到 `/Applications`：
 
-| App | 作用 |
+| 檔案 | 作用 |
 |---|---|
-| `release/macrdp.app` | RDP 伺服器 |
-| `release/macrdpController.app` | 選單列程式，沒有 Dock 圖示 |
+| [`macrdp-0.12.0-x86_64.app.zip`](release/macrdp-0.12.0-x86_64.app.zip) | RDP 伺服器 `macrdp.app` |
+| [`macrdpController-0.12.0-x86_64.app.zip`](release/macrdpController-0.12.0-x86_64.app.zip) | 選單列程式 `macrdpController.app`，沒有 Dock 圖示 |
 
-複製到 `/Applications` 後即可使用。這兩個是 ad-hoc 簽章。USB 裝置轉發需要付費的 Apple Developer ID entitlement，這個簽章做不到。預先編好的 `macrdp.app` 也沒有包進智慧卡 IFD handler。
+同一個目錄裡的 `macrdp.app` 和 `macrdpController.app` 是這兩個 zip 的內容。GitHub 檔案列表會把它們顯示成資料夾，點進去才看得到執行檔。這兩個是 ad-hoc 簽章。USB 裝置轉發需要付費的 Apple Developer ID entitlement，這個簽章做不到。預先編好的 `macrdp.app` 也沒有包進智慧卡 IFD handler。
 
 ### 改了什麼
 
