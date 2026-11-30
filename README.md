@@ -27,6 +27,27 @@ This is the macOS equivalent of `xrdp`. Not a client, not a VNC bridge.
 
 同一個目錄裡的 `macrdp.app` 和 `macrdpController.app` 是這兩個 zip 的內容。GitHub 檔案列表會把它們顯示成資料夾，點進去才看得到執行檔。這兩個是 ad-hoc 簽章。USB 裝置轉發需要付費的 Apple Developer ID entitlement，這個簽章做不到。預先編好的 `macrdp.app` 也沒有包進智慧卡 IFD handler。
 
+### 怎麼用
+
+兩個都要放進「應用程式」。只打開 **macrdp Controller**，不要自己點 `macrdp.app`。
+
+1. 解壓兩個 zip。
+2. 把 `macrdp.app` 和 `macrdpController.app` 都拖進 `/Applications`。選單程式會在自己旁邊、`/Applications`、`~/Applications` 找伺服器，兩個必須放在這些位置之一，而且要在同一個資料夾。
+3. 打開 `macrdpController.app`。兩個 App 都沒有 Dock 圖示。選單列右側會出現一個小螢幕圖示；若被收進控制中心，到「系統設定 › 控制中心 › 選單列」把它露出來。
+4. 點那個圖示，選 **Start (first run sets up)**。第一次會問這台 Mac 的登入密碼，存進鑰匙圈，並註冊開機登入時啟動的服務。之後同一顆圖示用 **Start** / **Stop** / **Restart**。
+5. 到「系統設定 › 隱私權與安全性」，為 **macrdp**（伺服器，不是 Controller）打開「螢幕錄製」和「輔助使用」。然後在選單裡選 **Restart**。沒有輔助使用時，遠端的鍵盤和滑鼠沒有作用。
+6. 從另一台電腦用遠端桌面連這台 Mac 的位址，連接埠 **3390**，帳號和密碼是這台 Mac 的登入帳號。
+
+預設只聽 `127.0.0.1:3390`，別的電腦連不到。要給區網或 Tailscale 用，點選單的 **Show macrdp…**，在 Network 打開 **Allow connections from the network**。這會改成聽所有介面 `0.0.0.0:3390`。若只想聽一個位址（例如 Tailscale 的 `100.x.x.x`），改這個檔再在選單裡 **Restart**：
+
+```text
+~/Library/Application Support/macrdp/config.env
+```
+
+把 `BIND` 設成 `100.x.x.x:3390` 這種「位址:連接埠」。不要直接暴露在公網 IP 上。
+
+**Quit Controller** 只關掉選單列圖示，伺服器會繼續跑。要停服務請選 **Stop**。
+
 ### 改了什麼
 
 只改了 [`build.rs`](build.rs)。
